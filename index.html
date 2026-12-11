@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>College Tools GPA Calculator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c3 2.6 9 2.6 12 0v-4.5"/><path d="M22 9v6"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5L12 21l9-4.5"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20V9M20 20V14"/></symbol>
+<symbol id="i-calc" viewBox="0 0 24 24"><rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-sigma" viewBox="0 0 24 24"><path d="M18 5H6l6 7-6 7h12"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-award" viewBox="0 0 48 48"><circle cx="24" cy="18" r="13"/><circle cx="24" cy="18" r="9.5"/><path fill="currentColor" d="M24 12.5l1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z"/><path d="M16 29l-5 14 7-2 3 5 3-9M32 29l5 14-7-2-3 5"/></symbol>
+</defs></svg>
+
+<nav class="bleed"><div class="wrap">
+  <div class="logo"><svg class="i"><use href="#i-cap"/></svg>College Tools</div>
+  <div class="tabs" id="tabs">
+    <a href="#home" data-v="home">Home</a><a href="#sgpa" data-v="sgpa">SGPA Calculator</a><a href="#cgpa" data-v="cgpa">CGPA Calculator</a><a href="#about" data-v="about">About</a>
+  </div>
+  <button class="themebtn" id="theme" aria-label="Switch to dark mode"><svg class="i"><use href="#i-moon"/></svg></button>
+</div></nav>
+
+<header class="hero bleed"><div class="wrap">
+  <h1><svg class="i" style="stroke-width:1.2"><use href="#i-cap"/></svg><span id="h1t">SGPA Calculator</span></h1>
+  <p id="sub"></p><div class="bar"></div>
+</div></header>
+
+<div class="wrap">
+<main class="view" id="v-sgpa">
+  <section class="card">
+    <h2><svg class="i"><use href="#i-layers"/></svg>Enter Semester &amp; Course Details</h2>
+    <div class="semrow"><svg class="i"><use href="#i-cal"/></svg><label for="sem">Select Semester</label><select id="sem"></select></div>
+    <div class="opts">
+      <div class="seg" id="seg" role="group" aria-label="Input type"><i></i><button data-m="g" aria-pressed="true">Letter grade</button><button data-m="p" aria-pressed="false">Grade point</button><button data-m="m" aria-pressed="false">Marks</button></div>
+      <label class="scl" for="scale">Grading scale <select id="scale"></select></label>
+      <button class="btn g" id="sc-cust" type="button">Customize</button>
+      <button class="btn g" id="sc-edit" type="button" hidden>Edit scale</button>
+    </div>
+    <div class="sced" id="sced" hidden>
+      <div class="sced-h"><b>Your grading scale</b><select id="sced-from" aria-label="Start from a preset"></select></div>
+      <div class="sced-rows" id="sced-rows"></div>
+      <div class="sced-act"><button class="btn o" id="sced-add" type="button"><svg class="i"><use href="#i-plus"/></svg>Add grade</button><button class="btn p" id="sced-done" type="button">Done</button></div>
+      <p>Min % is the lowest percentage that earns the grade. Points can use any scale (4.0, 5.0, 10). The highest points value is the top SGPA. If no row has Min % 0, marks below your lowest row automatically get an F worth 0 points.</p>
+    </div>
+    <div class="tbl" id="t-s"></div>
+    <div class="tbl" id="t-m" hidden></div>
+    <div class="note" id="mnote" hidden>Total = ESE + IA. It is compared with the course's Max marks, then converted to a grade using the grading scale you picked.</div>
+    <div class="actions"><button class="btn o" id="s-add"><svg class="i"><use href="#i-plus"/></svg>Add Course</button><button class="btn g" id="s-clear"><svg class="i"><use href="#i-trash"/></svg>Clear All</button></div>
+    <button class="btn p" id="s-calc"><svg class="i"><use href="#i-calc"/></svg>Calculate SGPA</button>
+    <div class="err" id="s-err" role="alert"></div>
+    <p class="hint">Tip: press Enter to move to the next row. Your entries are saved on this device.</p>
+  </section>
+  <aside class="card res" id="res-s">
+    <div class="resh"><svg class="i"><use href="#i-chart"/></svg>Results<button class="copy" id="s-copy" type="button"><svg class="i"><use href="#i-copy"/></svg>Copy</button></div>
+    <div class="resb">
+      <div class="score">
+        <div class="ring" id="s-ring" data-lvl="mid">
+          <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="gs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--ra)"/><stop offset="1" style="stop-color:var(--rb)"/></linearGradient></defs><circle class="trk" cx="100" cy="100" r="86"/><circle class="arc" id="s-arc" cx="100" cy="100" r="86" stroke="url(#gs)"/></svg>
+          <div class="rc"><small id="s-lbl">Your SGPA</small><output id="s-out">0.00</output><em id="s-of">out of 10</em></div>
+        </div>
+        <div class="tier" id="s-tier"></div>
+      </div>
+      <div class="tiles3">
+        <div><svg class="i"><use href="#i-layers"/></svg><b id="s-cr">0</b><span>Credits</span></div>
+        <div><svg class="i"><use href="#i-sigma"/></svg><b id="s-gp">0.00</b><span>Grade points</span></div>
+        <div><svg class="i"><use href="#i-cap"/></svg><b id="s-n">0</b><span>Courses</span></div>
+      </div>
+      <div class="ins" id="s-ins"></div>
+      <h3 class="sec">Course breakdown</h3>
+      <div class="bars" id="s-bars"></div>
+      <div class="formula"><svg class="i"><use href="#i-info"/></svg>SGPA = Σ (Grade Point × Credits) / Σ Credits</div>
+      <details class="sc"><summary>Grade scale</summary><div id="scale-list"></div></details>
+    </div>
+  </aside>
+</main>
+
+<main class="view" id="v-cgpa" hidden>
+  <section class="card">
+    <h2><svg class="i"><use href="#i-layers"/></svg>Enter Semester &amp; SGPA Details</h2>
+    <div class="opts"><label class="scl" for="c-max">Your SGPAs are out of <input id="c-max" type="number" min="1" step="0.5" inputmode="decimal" value="10"></label></div>
+    <div class="tbl" id="t-c"></div>
+    <div class="actions"><button class="btn o" id="c-add"><svg class="i"><use href="#i-plus"/></svg>Add Semester</button><button class="btn g" id="c-clear"><svg class="i"><use href="#i-trash"/></svg>Clear All</button></div>
+    <button class="btn p" id="c-calc"><svg class="i"><use href="#i-calc"/></svg>Calculate CGPA</button>
+    <div class="err" id="c-err" role="alert"></div>
+    <p class="hint">Tip: press Enter to move to the next row. Your entries are saved on this device.</p>
+  </section>
+  <aside class="card res" id="res-c">
+    <div class="resh"><svg class="i"><use href="#i-chart"/></svg>Results<button class="copy" id="c-copy" type="button"><svg class="i"><use href="#i-copy"/></svg>Copy</button></div>
+    <div class="resb">
+      <div class="score">
+        <div class="ring" id="c-ring" data-lvl="mid">
+          <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="gc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--ra)"/><stop offset="1" style="stop-color:var(--rb)"/></linearGradient></defs><circle class="trk" cx="100" cy="100" r="86"/><circle class="arc" id="c-arc" cx="100" cy="100" r="86" stroke="url(#gc)"/></svg>
+          <div class="rc"><small>Your CGPA</small><output id="c-out">0.00</output><em id="c-of">out of 10</em></div>
+        </div>
+        <div class="tier" id="c-tier"></div>
+      </div>
+      <div class="tiles3">
+        <div><svg class="i"><use href="#i-layers"/></svg><b id="c-cr">0</b><span>Credits</span></div>
+        <div><svg class="i"><use href="#i-sigma"/></svg><b id="c-gp">0.00</b><span>Grade points</span></div>
+        <div><svg class="i"><use href="#i-cap"/></svg><b id="c-n">0</b><span>Semesters</span></div>
+      </div>
+      <div class="ins" id="c-ins"></div>
+      <h3 class="sec">Semester breakdown</h3>
+      <div class="bars" id="c-bars"></div>
+      <div class="goal"><h3 class="sec">Goal planner</h3>
+        <div class="goalrow"><label for="gl-t">Target CGPA<input id="gl-t" type="number" step="0.01" min="0" inputmode="decimal"></label><label for="gl-c">Next semester credits<input id="gl-c" type="number" step="0.5" min="0" inputmode="decimal" value="18"></label></div>
+        <p id="gl-out" class="glout"></p></div>
+      <div class="formula"><svg class="i"><use href="#i-info"/></svg>CGPA = Σ (SGPA × Credits) / Σ Credits</div>
+    </div>
+  </aside>
+</main>
+
+<main class="view" id="v-home" hidden><div class="tiles">
+  <a class="card" href="#sgpa"><h2><svg class="i"><use href="#i-calc"/></svg>SGPA Calculator</h2><p>Enter each course with its credits and grade to get your semester grade point average.</p><span class="btn o">Open</span></a>
+  <a class="card" href="#cgpa"><h2><svg class="i"><use href="#i-chart"/></svg>CGPA Calculator</h2><p>Enter the SGPA and credits for each semester to get your cumulative grade point average.</p><span class="btn o">Open</span></a>
+</div></main>
+
+<main class="view" id="v-about" hidden><section class="card about">
+  <h2><svg class="i"><use href="#i-info"/></svg>About these calculators</h2>
+  <p>SGPA is the credit-weighted average of the grade points you earned in one semester. CGPA is the credit-weighted average of your semester SGPAs.</p>
+  <p>Letter grades, grade points and marks can all be used. For marks, pick a grading scale, or build your own with Customize, using the grades, points and minimum percentages from your college handbook. The official figure always comes from your university.</p>
+  <p>Everything runs in your browser. Your entries and settings are stored only on this device (in your browser&rsquo;s local storage) and are never sent to a server. The page does load its font from Google Fonts. Clearing your browser data removes what is stored.</p>
+</section></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<button class="floatres" id="fl" type="button" hidden><span id="fl-l">SGPA</span><b id="fl-v">0.00</b><svg class="i"><use href="#i-chart"/></svg>See results</button>
+<script src="script.js"></script>
+</body>
+</html>
