@@ -2,19 +2,21 @@ name: Build from zip
 on:
   workflow_dispatch:
     inputs:
-      website:
-        description: Also publish the website
-        type: boolean
-        default: true
+      build:
+        description: What to build
+        type: choice
+        default: apk
+        options:
+          - apk          # test APK only, test ads
+          - closed-test  # plus signed AAB, test ads
+          - production   # plus signed AAB, LIVE ads
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     defaults:
       run:
         working-directory: _app
@@ -37,30 +39,48 @@ jobs:
           mv "$(dirname "$found")" _app
           if [ -f config.json ]; then cp config.json _app/; fi
 
+      - name: Check signing secrets
+        if: inputs.build != 'apk'
+        run: |
+          if [ -z "$KS" ] || [ -z "$KSP" ] || [ -z "$ALIAS" ]; then echo "::error::Add the three KEY secrets first"; exit 1; fi
+
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: 21}
 
-      - run: npm ci && npm test && npm run sync
+      - name: Install and test
+        run: npm ci && npm test
 
-      - name: Build APK and AAB
-        working-directory: _app/android
-        run: bash gradlew assembleDebug bundleRelease
-
-      - name: Sign bundle
-        if: env.KS != ''
+      - name: Build test APK
+        env:
+          TEST_ADS: '1'
         run: |
+          npm run sync
+          (cd android && bash gradlew assembleDebug)
+
+      - name: Build and sign AAB
+        if: inputs.build != 'apk'
+        env:
+          TEST_ADS: ${{ inputs.build == 'closed-test' && '1' || '0' }}
+          REQUIRE_PRODUCTION_CONFIG: '1'
+          REQUIRE_ADMOB_CONFIG: ${{ inputs.build == 'production' && '1' || '0' }}
+        run: |
+          npm run sync
+          (cd android && bash gradlew bundleRelease)
           echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
-          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass:env KSP android/app/build/outputs/bundle/release/app-release.aab "$ALIAS"
+          aab=android/app/build/outputs/bundle/release/app-release.aab
+          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass:env KSP "$aab" "$ALIAS"
+          jarsigner -verify "$aab" | grep -q 'jar verified'
 
       - uses: actions/upload-artifact@v4
         with:
-          name: android
+          name: android-${{ inputs.build }}
           if-no-files-found: error
           path: |
             _app/android/app/build/outputs/apk/debug/*.apk
             _app/android/app/build/outputs/bundle/release/*.aab
+            _app/hosting/
 
       - name: App download link
         env:
@@ -72,38 +92,3 @@ jobs:
           gh release create "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --latest --title "GPA Calc build $GITHUB_RUN_NUMBER" --notes "Android test build" \
             || gh release upload "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --clobber
           echo "**App link:** https://github.com/$GITHUB_REPOSITORY/releases/latest/download/GPA-Calc.apk" >> "$GITHUB_STEP_SUMMARY"
-
-  website:
-    if: inputs.website
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Unpack project
-        working-directory: .
-        run: |
-          shopt -s nullglob
-          zips=(*.zip)
-          if [ ${#zips[@]} -ne 1 ]; then echo "::error::Keep exactly one .zip in the repo (found ${#zips[@]})"; exit 1; fi
-          unzip -q "${zips[0]}" -d _unzipped
-          found=$(find _unzipped -name capacitor.config.json -not -path '*/node_modules/*' -not -path '*/assets/*' | head -1)
-          if [ -z "$found" ]; then echo "::error::This zip does not contain the app project"; exit 1; fi
-          mv "$(dirname "$found")" _app
-          if [ -f config.json ]; then cp config.json _app/; fi
-
-      - run: node build.js && test -f www/index.html
-        working-directory: _app
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _app/www
-      - id: deploy
-        uses: actions/deploy-pages@v4
-      - name: Website link
-        run: echo "**Website link:** ${{ steps.deploy.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
