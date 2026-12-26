@@ -5,7 +5,7 @@ on:
       website:
         description: Also publish the website
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -13,6 +13,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: _app
@@ -60,21 +62,48 @@ jobs:
             _app/android/app/build/outputs/apk/debug/*.apk
             _app/android/app/build/outputs/bundle/release/*.aab
 
-      - if: inputs.website
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _app/www
+      - name: App download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="$RUNNER_TEMP/GPA-Calc.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$apk"
+          tag="app-$GITHUB_RUN_NUMBER"
+          gh release create "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --latest --title "GPA Calc build $GITHUB_RUN_NUMBER" --notes "Android test build" \
+            || gh release upload "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --clobber
+          echo "**App link:** https://github.com/$GITHUB_REPOSITORY/releases/latest/download/GPA-Calc.apk" >> "$GITHUB_STEP_SUMMARY"
 
   website:
     if: inputs.website
-    needs: build
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack project
+        working-directory: .
+        run: |
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -ne 1 ]; then echo "::error::Keep exactly one .zip in the repo (found ${#zips[@]})"; exit 1; fi
+          unzip -q "${zips[0]}" -d _unzipped
+          found=$(find _unzipped -name capacitor.config.json -not -path '*/node_modules/*' -not -path '*/assets/*' | head -1)
+          if [ -z "$found" ]; then echo "::error::This zip does not contain the app project"; exit 1; fi
+          mv "$(dirname "$found")" _app
+          if [ -f config.json ]; then cp config.json _app/; fi
+
+      - run: node build.js && test -f www/index.html
+        working-directory: _app
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _app/www
       - id: deploy
         uses: actions/deploy-pages@v4
+      - name: Website link
+        run: echo "**Website link:** ${{ steps.deploy.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
