@@ -1,51 +1,80 @@
-name: Deploy to Pages
-
+name: Build from zip
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      website:
+        description: Also publish the website
+        type: boolean
+        default: false
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: _app
+    env:
+      KS: ${{ secrets.KEYSTORE_BASE64 }}
+      KSP: ${{ secrets.KEYSTORE_PASSWORD }}
+      ALIAS: ${{ secrets.KEY_ALIAS }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
+      - name: Unpack project
+        working-directory: .
+        run: |
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -ne 1 ]; then echo "::error::Keep exactly one .zip in the repo (found ${#zips[@]})"; exit 1; fi
+          unzip -q "${zips[0]}" -d _unzipped
+          found=$(find _unzipped -name capacitor.config.json -not -path '*/node_modules/*' -not -path '*/assets/*' | head -1)
+          if [ -z "$found" ]; then echo "::error::This zip does not contain the app project"; exit 1; fi
+          mv "$(dirname "$found")" _app
+          if [ -f config.json ]; then cp config.json _app/; fi
 
-      - name: Upload site
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+
+      - run: npm ci && npm test && npm run sync
+
+      - name: Build APK and AAB
+        working-directory: _app/android
+        run: bash gradlew assembleDebug bundleRelease
+
+      - name: Sign bundle
+        if: env.KS != ''
+        run: |
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass:env KSP android/app/build/outputs/bundle/release/app-release.aab "$ALIAS"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          if-no-files-found: error
+          path: |
+            _app/android/app/build/outputs/apk/debug/*.apk
+            _app/android/app/build/outputs/bundle/release/*.aab
+
+      - if: inputs.website
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _app/www
 
-  deploy:
+  website:
+    if: inputs.website
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.retry.outputs.page_url || steps.deployment.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
-        continue-on-error: true
-
-      - name: Wait before retry
-        if: steps.deployment.outcome == 'failure'
-        run: sleep 30
-
-      - name: Deploy to GitHub Pages (retry)
-        id: retry
-        if: steps.deployment.outcome == 'failure'
+      - id: deploy
         uses: actions/deploy-pages@v4
