@@ -1,16 +1,15 @@
 # Save in your repository as .github/workflows/build.yml
-# Then upload the project zip to the repository root. No need to unzip it.
+# Runs on every commit. Upload the project zip to the repository root.
 name: Build app from zip
 
 on:
   push:
-    paths:
-      - '*.zip'
-      - '.github/workflows/build.yml'
+    branches:
+      - '**'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # needed to publish the APK under Releases
 
 jobs:
   build:
@@ -75,6 +74,20 @@ jobs:
           path: ${{ env.APP_DIR }}/out/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish the download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp "$APP_DIR/out/app-debug.apk" "$RUNNER_TEMP/SmartUtilityBox.apk"
+          gh release view latest-apk > /dev/null 2>&1 || \
+            gh release create latest-apk --target "$GITHUB_SHA" --title "Latest test APK" --notes "Newest build"
+          gh release upload latest-apk "$RUNNER_TEMP/SmartUtilityBox.apk" --clobber
+          gh release edit latest-apk --notes "Build $GITHUB_RUN_NUMBER, commit ${GITHUB_SHA::7}"
+          link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/latest-apk/SmartUtilityBox.apk"
+          echo "### [Download APK (build $GITHUB_RUN_NUMBER)]($link)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Download link: $link"
 
       - name: Run tests
         working-directory: ${{ env.APP_DIR }}
